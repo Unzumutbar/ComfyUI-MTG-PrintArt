@@ -24,6 +24,15 @@ IMAGE_EXTS = (".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff")
 MAX_PRINTS = 60
 UB_MODES = ["allow", "only if no other art", "only if no other printing", "never"]  # art from Universes Beyond: Marvel, Final Fantasy, Fallout ...
 
+
+def say(text):
+    """Write to the console. If its output goes to a file, Windows may not know every character, e.g. of a signature."""
+    try:
+        print(text)
+    except UnicodeEncodeError:
+        print(text.encode("ascii", "replace").decode())
+
+
 _session = requests.Session()
 _session.headers.update({"User-Agent": "MTGPrintArt/1.0", "Accept": "*/*"})
 _api_lock = threading.Lock()
@@ -166,42 +175,86 @@ def list_images(folder):
             for f in files if f.lower().endswith(IMAGE_EXTS)]
 
 
-def _local_images(folder, names):
+def _local_images(folder, names, set_code="", number=""):
+    """Pictures named like the card. If a printing is wanted, those named after it if there are any, and none named after another one."""
     keys = {_slug(n) for n in names}
 
     def matches(path):
-        stem = os.path.splitext(os.path.basename(path))[0]
+        stem = re.sub(r"(?<=\)) *(MTGPics|Scryfall)$", "", _stem(path), flags=re.IGNORECASE)  # a copy from the download folder
         # Additions such as "(WOE)", "[artist]", "{210}", "-01" or "_x4" may follow the card name.
         bare = re.sub(r"\([^)]*\)|\[[^\]]*\]|\{[^}]*\}", " ", stem)
         bare = re.sub(r"([-_ ]+(x?\d{1,2}|x\d+))+\s*$", "", bare.rstrip())
         return _slug(stem) in keys or _slug(bare) in keys
 
-    return [f for f in list_images(folder) if matches(f)]
+    found = [(f, printing_in(f)) for f in list_images(folder) if matches(f)]
+    wanted = set_code.lower(), number.lower()
+    found = [(f, p) for f, p in found if not any(w and h and w != h for w, h in zip(wanted, p))]
+    exact = [f for f, p in found if wanted[0] and p[0]]
+    return exact or [f for f, _ in found]
+
+
+def _stem(path):
+    if path.startswith(("http://", "https://")):
+        path = urllib.parse.unquote(urllib.parse.urlsplit(path).path)
+    return os.path.splitext(os.path.basename(path))[0]
+
+
+def printing_in(path):
+    """(set, number) in the name of a picture: "Swamp [ISD] {258}", "Swamp (ISD 258)" like the downloads, or "Swamp (ISD)". Empty if not given."""
+    m = re.search(r"\[(\w{2,6})\]\s*\{([^}]+)\}", _stem(path))
+    if m:
+        return m[1].lower(), m[2].strip().lower()
+    for m in re.finditer(r"\((\w{2,6})(?:\s+([^\s()]*\d[^\s()]*))?\)", _stem(path)):
+        if m[1].lower() in _known_sets():  # not "(copy 2)" or an artist
+            return m[1].lower(), (m[2] or "").lower()
+    return "", ""
 
 
 def named_details(path):
     """Set, number and artist from a picture named like the finished cards: "Anger [LTC] {210} (Henry Peters).png"."""
-    if path.startswith(("http://", "https://")):
-        path = urllib.parse.unquote(urllib.parse.urlsplit(path).path)
-    stem = os.path.splitext(os.path.basename(path))[0]
     # Behind it a number may follow: ours ("-02"), or the one of an upload or a copy (" (1)").
-    m = re.fullmatch(r".+?\s*\[([^\]]+)\]\s*\{([^}]+)\}\s*\((.+?)\)(\s*\(\d+\)|-\d+|_x4.*)*\s*", stem)
+    m = re.fullmatch(r".+?\s*\[([^\]]+)\]\s*\{([^}]+)\}\s*\((.+?)\)(\s*\(\d+\)|-\d+|_x4.*)*\s*", _stem(path))
     return {"set": m[1].strip().lower(), "num": m[2].strip(), "artist": m[3].strip()} if m else {}
+
+
+_illustrations = {}
+
+
+def same_illustration(path, info):
+    """Whether a finished card has the artwork that was found, by Scryfall's number for each artwork. None: not known.
+    Pictures can't tell: the Swamps ISD 258 and SOI 290 show the same graveyard, painted again years later."""
+    done = named_details(path)
+    if not done or info["set"] == "own":
+        return None
+    if (done["set"], done["num"].lower()) == (info["set"].lower(), info["num"].lower()):
+        return True
+    if not info["illustration"]:
+        return None
+    key = (done["set"], done["num"], info["name"])
+    if key not in _illustrations:
+        try:
+            card = _api(f"/cards/{urllib.parse.quote(done['set'])}/{urllib.parse.quote(done['num'])}")
+        except requests.RequestException:
+            return None
+        face = card and face_for(card, info["name"])
+        _illustrations[key] = face and (face.get("illustration_id") or card.get("illustration_id"))
+    return _illustrations[key] == info["illustration"] if _illustrations[key] else None
 
 
 LIST_HEADERS = {"about", "deck", "commander", "companion", "sideboard", "maybeboard"}
 
 
 def parse_list(text):
-    """Cards of a list, one per line, as (name, set, number). Also reads deck exports: "1 Sol Ring (C21) 263 *F*"."""
+    """Cards of a list, one per line, as (name, set, number). Also reads deck exports, "1 Sol Ring (C21) 263 *F*",
+    and names like those of the finished cards, "Swamp [ISD] {258}" with or without "(Artist)"."""
     cards = []
     for line in text.splitlines():
         line = line.strip()
         if not line or line.startswith(("#", "//")) or line.rstrip(":").lower() in LIST_HEADERS:
             continue
         line = re.sub(r"^\d{1,2}x?\s+", "", line)
-        m = re.match(r"(.+?)\s+[(\[](\w{2,6})[)\]](?:\s+([^\s*]+))?(?:\s+\*.*)?$", line)
-        card = (m[1], m[2], m[3] or "") if m else (line, "", "")
+        m = re.match(r"(.+?)\s+[(\[](\w{2,6})[)\]](?:\s*\{\s*([^{}]+?)\s*\}(?:\s*\(.*\))?(?:-\d+)?|\s+([^\s*{}]+))?(?:\s+\*.*)?$", line)
+        card = (m[1], m[2], m[3] or m[4] or "") if m else (line, "", "")
         if card not in cards:
             cards.append(card)
     return cards
@@ -210,11 +263,17 @@ def parse_list(text):
 _sets = {}
 
 
+def _known_sets():
+    if not _sets:
+        _sets.update({s["code"].lower(): s["name"].lower() for s in _api("/sets")["data"]})
+    return _sets
+
+
 def set_codes(text):
     """The sets meant by a text like "SLZ, The Zeta Set (SLZ), Secret Lair Drop", as (codes, parts Scryfall does not know)."""
     parts = [p.strip() for p in re.split(r"[,;\n]+", text) if p.strip()]
-    if parts and not _sets:
-        _sets.update({s["code"].lower(): s["name"].lower() for s in _api("/sets")["data"]})
+    if parts:
+        _known_sets()
     codes, unknown = set(), []
     for part in parts:
         m = re.search(r"[(\[]\s*(\w{2,6})\s*[)\]]\s*$", part)
@@ -305,16 +364,22 @@ def find_art(name, set_code="", number="", own_image="", local_folder="", use_mt
         return os.path.join(download_folder, name)
 
     # 1. The user's own picture always wins.
-    mine = dict(entries[0], set="own", num="image", set_name="", artist="unknown (own picture)")
+    def mine(path):
+        """Data of an own picture. Its file name may say which printing it shows."""
+        set_, num = printing_in(path)
+        hits = [e for e in entries if e["set"] == set_ and num in ("", e["num"].lower())]
+        entry = hits[0] if len(hits) == 1 else dict(entries[0], set="own", num="image", set_name="", artist="unknown (own picture)", illustration=None)
+        return dict(entry, **named_details(path))
+
     own = own_image.strip().strip('"')
     if own:
         image = _download(own) if own.startswith(("http://", "https://")) else Image.open(own).convert("RGB")
-        return result(image, dict(mine, **named_details(own)), "own image")
-    local = _local_images(local_folder, [name, card["name"], entries[0]["name"]])
+        return result(image, mine(own), "own image")
+    local = _local_images(local_folder, [name, card["name"], entries[0]["name"]], set_code.strip(), number.strip())
     if local:
         images = [(Image.open(f).convert("RGB"), f) for f in local]
         image, file = max(images, key=lambda i: i[0].width * i[0].height)
-        return result(image, dict(mine, **named_details(file)), "local folder")
+        return result(image, mine(file), "local folder")
 
     if not left:
         raise ValueError(f"'{card['name']}' exists only in the sets left out by exclude_sets. Remove the set there or use an own picture.")

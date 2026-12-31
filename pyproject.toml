@@ -1,7 +1,7 @@
 [project]
 name = "comfyui-mtg-print-art"
 description = "Card name in, print-ready 3:4 artwork out: finds the largest art of a Magic card, cleans it, extends it on all sides and upscales it to print size."
-version = "1.0.0"
+version = "1.0.1"
 license = {file = "LICENSE"}
 dependencies = ["opencv-python>=4.5", "numpy", "Pillow", "requests", "scipy"]
 

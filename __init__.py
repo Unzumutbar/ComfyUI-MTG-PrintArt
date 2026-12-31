@@ -30,7 +30,7 @@ from comfy_extras.nodes_controlnet import ControlNetInpaintingAliMamaApply
 from comfy_extras.nodes_upscale_model import ImageUpscaleWithModel
 from server import PromptServer
 
-from .finder import UB_MODES, find_art, list_images, parse_list
+from .finder import UB_MODES, find_art, list_images, parse_list, same_illustration, say
 from .highlight import COLORS, highlight
 from .faces import find_faces, put_back, spots
 from .marks import Detector, find_marks, repaint
@@ -173,7 +173,7 @@ class MTGCardList:
     def INPUT_TYPES(cls):
         return {"required": {
             "card_list": ("STRING", {"default": "", "multiline": True, "placeholder":
-                          "One card per line. Empty = only the card in CARD NAME HERE.\n\nYenna, Redtooth Regent\nSol Ring (C21) 263"}),
+                          "One card per line. Empty = only the card in CARD NAME HERE.\n\nYenna, Redtooth Regent\nSol Ring (C21) 263\nSwamp [ISD] {258}"}),
             "art_folder": ("STRING", {"default": "", "tooltip":
                            "Searched first, with subfolders, for pictures named like the card. "
                            "Empty = ComfyUI/input/mtg_art. Do not use the folder the finished cards are saved in."}),
@@ -310,7 +310,7 @@ class MTGArtFinder:
             return finished_cards(output_folder(prompt), stem) + finished_cards(drafts, stem)
 
         def nothing_to_do(text):
-            print("[MTG Print Art]\n" + text)
+            say("[MTG Print Art]\n" + text)
             stop = ExecutionBlocker(None)  # the other nodes of this job do nothing, without an error
             return stop, stop, stop, text
 
@@ -333,9 +333,10 @@ class MTGArtFinder:
         if skip_existing != "off":
             # Also for "same card": only now the English name is known, if the list had another language.
             for file in existing(safe_name(info["name"])):
-                if skip_existing == "same card" or shows_art(Image.open(file), image):
+                same = True if skip_existing == "same card" else same_illustration(file, info)
+                if same or (same is None and shows_art(Image.open(file), image)):
                     return nothing_to_do(f"Skipped, already finished: {info['name']} ({os.path.basename(file)})\n" + log)
-        print("[MTG Print Art]\n" + log)
+        say("[MTG Print Art]\n" + log)
         info["hints"] = ", ".join(h.strip() for h in re.split(r"[,\n]+", hints) if h.strip())
         info["from_list"] = total > 0
         return to_tensor(image), json.dumps(info, ensure_ascii=False), print_name(info), log
@@ -467,7 +468,7 @@ class MTGMotifPrompt:
                         return answer
                 except ValueError:
                     pass
-                print("[MTG Print Art] unreadable answer of the language model, asked again")
+                say("[MTG Print Art] unreadable answer of the language model, asked again")
             raise UnreadableAnswer("The language model gave no readable answer three times. Run the card again.")
 
         def ask_once(text, schema, picture, seed):
@@ -586,7 +587,7 @@ class MTGMotifPrompt:
         if extra_prompt.strip():
             prompt += " " + extra_prompt.strip()
         found = ", ".join(f"{c['edge']}: {c['figure']} ({c['missing']})" for c in cuts) or "no body"
-        print(f"[MTG Print Art] motif: {data['motif']} {data['motif_box']}\ncut off by an edge: {found}\nbelow the art: {kind}\n{prompt}")
+        say(f"[MTG Print Art] motif: {data['motif']} {data['motif_box']}\ncut off by an edge: {found}\nbelow the art: {kind}\n{prompt}")
         return prompt, json.dumps({"motif": data["motif"], "box": data["motif_box"], "below": ground if standing else "", "ground": ground,
                                    "cuts": cuts, "below_kind": kind}, ensure_ascii=False)
 
@@ -696,7 +697,7 @@ class MTGCanvas:
         zoom = math.ceil(CONJURER_CARD[1] / (card_h * final_h) * 1000) / 1000
         info += (f"\nCard Conjurer, Art tab: X {round((CONJURER_CARD[0] - final_w * zoom) / 2)}, "
                  f"Y {round((CONJURER_CARD[1] - final_h * zoom) / 2)}, Scale {zoom * 100:.1f}")
-        print("[MTG Print Art] " + info)
+        say("[MTG Print Art] " + info)
         return to_tensor(canvas), mask, layout, info
 
 
@@ -1186,7 +1187,7 @@ class MTGOutpaint:
             best = best[0], image, *best[2:]
             log.append(note)
         text = "\n".join(log)
-        print("[MTG Print Art] outpaint " + text)
+        say("[MTG Print Art] outpaint " + text)
         return best[1], text
 
 
@@ -1303,7 +1304,7 @@ class MTGRemoveMarks:
                 break
             im = repaint(im, boxes, model, clip, vae, control_net, steps, cfg, repaint_seed + n)
         text = "\n".join(log) or "nothing found"
-        print("[MTG Print Art] signatures and logos: " + text)
+        say("[MTG Print Art] signatures and logos: " + text)
         return to_tensor(im), text
 
 
@@ -1368,7 +1369,7 @@ class MTGRemoveDots:
             # Large files are not card scans; there, fine grain is brushwork.
             used = "off" if dots < 2.5 or max(im.size) > 1500 else "strong" if dots >= 8 else "light"
         log = f"dot strength {dots:.1f}: " + {"off": "left as it is"}.get(used, f"print dots removed ({used})")
-        print("[MTG Print Art] " + log)
+        say("[MTG Print Art] " + log)
         if used == "off":
             return image, log, max(im.size) < 700
         f = 0.5 if used == "strong" else 0.66
@@ -1477,7 +1478,7 @@ class MTGRedraw:
                                          sigmas, cond, cond, latent, seed=redraw_seed)
         new = to_pil(vae.decode(out)).resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
         log = f"redrawn ({closeness}, {'print dots' if dotted else 'clean art'}{', with hints' if hints else ''}, seed {redraw_seed})" + (", more vivid" if vivid else "")
-        print("[MTG Print Art] " + log)
+        say("[MTG Print Art] " + log)
         new = to_tensor(new)
         return more_vivid(new) if vivid and start else new, log, False
 
@@ -1560,7 +1561,7 @@ class MTGKeepFaces:
             size = image.shape[2], image.shape[1]
             old = np.asarray(art.resize(size, Image.LANCZOS))
             image = torch.from_numpy(put_back(np.asarray(to_pil(image)), old, [box for _, box in found]).astype(np.float32) / 255)[None]
-        print("[MTG Print Art] faces: " + log)
+        say("[MTG Print Art] faces: " + log)
         return image, json.dumps([box for _, box in found]), log
 
 
@@ -1641,7 +1642,7 @@ class MTGSavePrint:
         # For the check of finished cards: where the original art lies.
         credit.add_itxt("Layout", json.dumps({"rect": [round(v, 5) for v in layout["rect"]]}))
         im.save(os.path.join(folder, file), dpi=(dpi, dpi), compress_level=4, pnginfo=credit)
-        print(f"[MTG Print Art] saved {os.path.join(folder, file)}")
+        say(f"[MTG Print Art] saved {os.path.join(folder, file)}")
         return {"ui": {"images": [{"filename": file, "subfolder": sub, "type": "output"}]}}
 
 
@@ -1789,7 +1790,7 @@ class MTGPostPictures:
         im = Image.open(files[0])
         info = {"file": files[0], "dpi": round(float(im.info.get("dpi", (300, 300))[0])) or 300,
                 "text": {k: str(im.info[k]) for k in ("Title", "Author", "Copyright", "Source", "Layout") if k in im.info}}
-        print(f"[MTG Print Art] post-processing {files[0]}" + (f", {len(files) - 1} more queued" if len(files) > 1 else ""))
+        say(f"[MTG Print Art] post-processing {files[0]}" + (f", {len(files) - 1} more queued" if len(files) > 1 else ""))
         return to_tensor(ImageOps.exif_transpose(im)), json.dumps(info)
 
 
@@ -1824,7 +1825,7 @@ class MTGHighlightColor:
             log = f"Kept {', '.join(names)}{'' if color.strip() else ' (chosen automatically)'} in {kept:.2%} of the picture."
             if kept < 0.0005:
                 log += " That is almost nothing: try a lower ignore_pale (0.02) for pale shades, or another color."
-        print("[MTG Print Art] " + log)
+        say("[MTG Print Art] " + log)
         return torch.from_numpy(out)[None], "_".join(names) or "gray", log
 
 
@@ -1856,7 +1857,7 @@ class MTGSavePost:
         for key, value in info["text"].items():
             text.add_itxt(key, value)
         to_pil(image).save(os.path.join(folder, file), dpi=(info["dpi"],) * 2, compress_level=4, pnginfo=text)
-        print(f"[MTG Print Art] saved {os.path.join(folder, file)}")
+        say(f"[MTG Print Art] saved {os.path.join(folder, file)}")
         return {"ui": {"images": [{"filename": file, "subfolder": sub, "type": "output"}]}}
 
 

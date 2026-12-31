@@ -23,7 +23,7 @@ from server import PromptServer
 
 from . import (CATEGORY, DEFAULT_LLM, FILE_PARTS, PICTURE_TYPES, bland_bottom, copied_parts, doubled, download_folder, finished_cards, flaw_score,
                next_to, post_job, post_pictures, safe_name, to_pil, to_tensor, upscale_to)
-from .finder import resolve_name
+from .finder import resolve_name, say
 from .highlight import COLORS, color_name, highlight, parse_colors, pick_hue, small, to_lab
 from .lines import AMOUNTS, remove_lines
 from .oil import black_oil
@@ -135,7 +135,7 @@ class MTGChooseVersion:
                  for k, n in prompt.items()}
         write_draft(name, {"title": json.loads(card_info)["name"], "files": files, "picked": [], "layout": layout, "card_info": card_info,
                            "file_name": file_name, "prompt": clean, "node_id": node_id, "workflow": workflow or {}})
-        print(f"[MTG Print Art] {len(files)} versions to choose from: {path}")
+        say(f"[MTG Print Art] {len(files)} versions to choose from: {path}")
         stop = ExecutionBlocker(None)
         return {"ui": {"draft": [name]}, "result": (stop,) * 5}
 
@@ -353,7 +353,7 @@ class MTGCheckCards:
         report += "\n" + "\n".join(lines)
         if own:
             report += "\n\nMade from your own picture, so not in the card list:\n" + "\n".join(own)
-        print("[MTG Print Art] " + report)
+        say("[MTG Print Art] " + report)
         return {"ui": {"text": ["\n".join(again)]}, "result": (contact_sheets(bad), report, "\n".join(again))}
 
 
@@ -495,7 +495,7 @@ class MTGRepairSpot:
             alpha = cv2.GaussianBlur(cv2.dilate(spot[part], np.ones((3, 3), np.uint8)).astype(np.float32), (0, 0), max(side / 260, 1.5))[..., None]
             im[part] = im[part] * (1 - alpha) + new * alpha
             views.append(np.concatenate([cv2.resize(v[part], (768, 768), interpolation=cv2.INTER_AREA) for v in (before, im)], 1))
-        print(f"[MTG Print Art] repaired {len(views)} spot(s)" + (f": {wish}" if wish else ""))
+        say(f"[MTG Print Art] repaired {len(views)} spot(s)" + (f": {wish}" if wish else ""))
         return (torch.from_numpy(im.clip(0, 255) / 255)[None],
                 torch.from_numpy(np.stack(views).clip(0, 255) / 255))
 
@@ -522,7 +522,7 @@ class MTGSaveRepaired:
         for key, value in info["text"].items():
             text.add_itxt(key, value)
         to_pil(image).save(os.path.join(folder, file), dpi=(info["dpi"],) * 2, compress_level=4, pnginfo=text)
-        print(f"[MTG Print Art] saved {os.path.join(folder, file)}")
+        say(f"[MTG Print Art] saved {os.path.join(folder, file)}")
         return {"ui": {"images": [{"filename": file, "subfolder": os.path.relpath(folder, output), "type": "output"}]}}
 
 
@@ -640,7 +640,7 @@ class MTGPostStyle:
             rgb, label = match(rgb, np.asarray(ref, np.float32) / 255, strength), ["matched"]
             log.append(f"Colors matched to {os.path.basename(file)}.")
         text = " ".join(log) or "Nothing changed: choose a style or sharpen."
-        print("[MTG Print Art] " + text)
+        say("[MTG Print Art] " + text)
         return torch.from_numpy(rgb.astype(np.float32).clip(0, 1))[None], "_".join(label) or "copy", text
 
 
@@ -661,7 +661,7 @@ class MTGRemoveLines:
 
     def run(self, image, amount, direction, line_spacing):
         rgb, log = remove_lines(image[0, ..., :3].cpu().float().numpy(), amount, line_spacing, direction == "vertical")
-        print("[MTG Print Art] " + log)
+        say("[MTG Print Art] " + log)
         return torch.from_numpy(rgb.astype(np.float32))[None], "no_lines", log
 
 
