@@ -1,0 +1,850 @@
+{
+ "id": "6507e762-da54-41b0-8fb9-4384ba67e0a3",
+ "revision": 0,
+ "last_node_id": 25,
+ "last_link_id": 12,
+ "nodes": [
+  {
+   "id": 4,
+   "type": "UNETLoader",
+   "pos": [
+    620,
+    560
+   ],
+   "size": [
+    380,
+    90
+   ],
+   "flags": {},
+   "order": 0,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "unet_name",
+     "name": "unet_name",
+     "type": "COMBO",
+     "widget": {
+      "name": "unet_name"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "weight_dtype",
+     "name": "weight_dtype",
+     "type": "COMBO",
+     "widget": {
+      "name": "weight_dtype"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "MODEL",
+     "name": "MODEL",
+     "type": "MODEL",
+     "links": [
+      1
+     ]
+    }
+   ],
+   "title": "Qwen-Image",
+   "properties": {
+    "Node name for S&R": "UNETLoader",
+    "models": [
+     {
+      "name": "qwen_image_fp8_e4m3fn.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/diffusion_models/qwen_image_fp8_e4m3fn.safetensors",
+      "directory": "diffusion_models"
+     }
+    ]
+   },
+   "widgets_values": [
+    "qwen_image_fp8_e4m3fn.safetensors",
+    "default"
+   ],
+   "widgets_values_named": {
+    "unet_name": "qwen_image_fp8_e4m3fn.safetensors",
+    "weight_dtype": "default"
+   }
+  },
+  {
+   "id": 5,
+   "type": "CLIPLoader",
+   "pos": [
+    620,
+    700
+   ],
+   "size": [
+    380,
+    110
+   ],
+   "flags": {},
+   "order": 1,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "clip_name",
+     "name": "clip_name",
+     "type": "COMBO",
+     "widget": {
+      "name": "clip_name"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "type",
+     "name": "type",
+     "type": "COMBO",
+     "widget": {
+      "name": "type"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "device",
+     "name": "device",
+     "shape": 7,
+     "type": "COMBO",
+     "widget": {
+      "name": "device"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "CLIP",
+     "name": "CLIP",
+     "type": "CLIP",
+     "links": [
+      4
+     ]
+    }
+   ],
+   "title": "Text encoder",
+   "properties": {
+    "Node name for S&R": "CLIPLoader",
+    "models": [
+     {
+      "name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/text_encoders/qwen_2.5_vl_7b_fp8_scaled.safetensors",
+      "directory": "text_encoders"
+     }
+    ]
+   },
+   "widgets_values": [
+    "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+    "qwen_image",
+    "default"
+   ],
+   "widgets_values_named": {
+    "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+    "type": "qwen_image",
+    "device": "default"
+   }
+  },
+  {
+   "id": 6,
+   "type": "VAELoader",
+   "pos": [
+    620,
+    860
+   ],
+   "size": [
+    380,
+    60
+   ],
+   "flags": {},
+   "order": 2,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "vae_name",
+     "name": "vae_name",
+     "type": "COMBO",
+     "widget": {
+      "name": "vae_name"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "VAE",
+     "name": "VAE",
+     "type": "VAE",
+     "links": [
+      5
+     ]
+    }
+   ],
+   "title": "VAE",
+   "properties": {
+    "Node name for S&R": "VAELoader",
+    "models": [
+     {
+      "name": "qwen_image_vae.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Qwen-Image_ComfyUI/resolve/main/split_files/vae/qwen_image_vae.safetensors",
+      "directory": "vae"
+     }
+    ]
+   },
+   "widgets_values": [
+    "qwen_image_vae.safetensors"
+   ],
+   "widgets_values_named": {
+    "vae_name": "qwen_image_vae.safetensors"
+   }
+  },
+  {
+   "id": 7,
+   "type": "ControlNetLoader",
+   "pos": [
+    620,
+    970
+   ],
+   "size": [
+    380,
+    60
+   ],
+   "flags": {},
+   "order": 3,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "control_net_name",
+     "name": "control_net_name",
+     "type": "COMBO",
+     "widget": {
+      "name": "control_net_name"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "CONTROL_NET",
+     "name": "CONTROL_NET",
+     "type": "CONTROL_NET",
+     "links": [
+      6
+     ]
+    }
+   ],
+   "title": "Inpainting ControlNet",
+   "properties": {
+    "Node name for S&R": "ControlNetLoader",
+    "models": [
+     {
+      "name": "Qwen-Image-InstantX-ControlNet-Inpainting.safetensors",
+      "url": "https://huggingface.co/Comfy-Org/Qwen-Image-InstantX-ControlNets/resolve/main/split_files/controlnet/Qwen-Image-InstantX-ControlNet-Inpainting.safetensors",
+      "directory": "controlnet"
+     }
+    ]
+   },
+   "widgets_values": [
+    "Qwen-Image-InstantX-ControlNet-Inpainting.safetensors"
+   ],
+   "widgets_values_named": {
+    "control_net_name": "Qwen-Image-InstantX-ControlNet-Inpainting.safetensors"
+   }
+  },
+  {
+   "id": 25,
+   "type": "LoraLoaderModelOnly",
+   "pos": [
+    1050,
+    560
+   ],
+   "size": [
+    300,
+    90
+   ],
+   "flags": {},
+   "order": 7,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "model",
+     "name": "model",
+     "type": "MODEL",
+     "link": 1
+    },
+    {
+     "localized_name": "lora_name",
+     "name": "lora_name",
+     "type": "COMBO",
+     "widget": {
+      "name": "lora_name"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "strength_model",
+     "name": "strength_model",
+     "type": "FLOAT",
+     "widget": {
+      "name": "strength_model"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "MODEL",
+     "name": "MODEL",
+     "type": "MODEL",
+     "links": [
+      2
+     ]
+    }
+   ],
+   "title": "Lightning LoRA (4 steps)",
+   "properties": {
+    "Node name for S&R": "LoraLoaderModelOnly",
+    "models": [
+     {
+      "name": "Qwen-Image-fp8-e4m3fn-Lightning-4steps-V1.0-fp32.safetensors",
+      "url": "https://huggingface.co/lightx2v/Qwen-Image-Lightning/resolve/main/Qwen-Image-fp8-e4m3fn-Lightning-4steps-V1.0-fp32.safetensors",
+      "directory": "loras"
+     }
+    ]
+   },
+   "widgets_values": [
+    "Qwen-Image-fp8-e4m3fn-Lightning-4steps-V1.0-fp32.safetensors",
+    1
+   ],
+   "widgets_values_named": {
+    "lora_name": "Qwen-Image-fp8-e4m3fn-Lightning-4steps-V1.0-fp32.safetensors",
+    "strength_model": 1
+   }
+  },
+  {
+   "id": 8,
+   "type": "ModelSamplingAuraFlow",
+   "pos": [
+    1050,
+    700
+   ],
+   "size": [
+    320,
+    82
+   ],
+   "flags": {},
+   "order": 8,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "model",
+     "name": "model",
+     "type": "MODEL",
+     "link": 2
+    },
+    {
+     "localized_name": "shift",
+     "name": "shift",
+     "type": "FLOAT",
+     "widget": {
+      "name": "shift"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "sampling",
+     "name": "sampling",
+     "shape": 7,
+     "type": "COMBO",
+     "widget": {
+      "name": "sampling"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "MODEL",
+     "name": "MODEL",
+     "type": "MODEL",
+     "links": [
+      3
+     ]
+    }
+   ],
+   "properties": {
+    "Node name for S&R": "ModelSamplingAuraFlow"
+   },
+   "widgets_values": [
+    3.1,
+    "flow"
+   ],
+   "widgets_values_named": {
+    "shift": 3.1,
+    "sampling": "flow"
+   }
+  },
+  {
+   "id": 16,
+   "type": "UpscaleModelLoader",
+   "pos": [
+    1050,
+    810
+   ],
+   "size": [
+    340,
+    60
+   ],
+   "flags": {},
+   "order": 4,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "model_name",
+     "name": "model_name",
+     "type": "COMBO",
+     "widget": {
+      "name": "model_name"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "UPSCALE_MODEL",
+     "name": "UPSCALE_MODEL",
+     "type": "UPSCALE_MODEL",
+     "links": [
+      7
+     ]
+    }
+   ],
+   "title": "Upscaler",
+   "properties": {
+    "Node name for S&R": "UpscaleModelLoader",
+    "models": [
+     {
+      "name": "4x_IllustrationJaNai_V1_DAT2_190k.pth",
+      "url": "https://huggingface.co/tomjackson2023/upscale_models/resolve/main/4x_IllustrationJaNai_V1_DAT2_190k.pth",
+      "directory": "upscale_models"
+     }
+    ]
+   },
+   "widgets_values": [
+    "4x_IllustrationJaNai_V1_DAT2_190k.pth"
+   ],
+   "widgets_values_named": {
+    "model_name": "4x_IllustrationJaNai_V1_DAT2_190k.pth"
+   }
+  },
+  {
+   "id": 1,
+   "type": "MTGRepairPicture",
+   "pos": [
+    0,
+    0
+   ],
+   "size": [
+    580,
+    860
+   ],
+   "flags": {},
+   "order": 5,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "picture",
+     "name": "picture",
+     "type": "STRING",
+     "widget": {
+      "name": "picture"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "strokes",
+     "name": "strokes",
+     "type": "STRING",
+     "widget": {
+      "name": "strokes"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "image",
+     "name": "image",
+     "type": "IMAGE",
+     "links": [
+      8
+     ]
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "type": "MASK",
+     "links": [
+      9
+     ]
+    },
+    {
+     "localized_name": "picture_info",
+     "name": "picture_info",
+     "type": "STRING",
+     "links": [
+      10
+     ]
+    }
+   ],
+   "title": "1. Picture: paint over the spot",
+   "properties": {
+    "Node name for S&R": "MTGRepairPicture"
+   },
+   "widgets_values": [
+    "",
+    "[]"
+   ]
+  },
+  {
+   "id": 2,
+   "type": "MTGRepairSpot",
+   "pos": [
+    620,
+    0
+   ],
+   "size": [
+    420,
+    440
+   ],
+   "flags": {},
+   "order": 9,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "image",
+     "name": "image",
+     "type": "IMAGE",
+     "link": 8
+    },
+    {
+     "localized_name": "mask",
+     "name": "mask",
+     "type": "MASK",
+     "link": 9
+    },
+    {
+     "localized_name": "model",
+     "name": "model",
+     "type": "MODEL",
+     "link": 3
+    },
+    {
+     "localized_name": "clip",
+     "name": "clip",
+     "type": "CLIP",
+     "link": 4
+    },
+    {
+     "localized_name": "vae",
+     "name": "vae",
+     "type": "VAE",
+     "link": 5
+    },
+    {
+     "localized_name": "control_net",
+     "name": "control_net",
+     "type": "CONTROL_NET",
+     "link": 6
+    },
+    {
+     "localized_name": "upscale_model",
+     "name": "upscale_model",
+     "type": "UPSCALE_MODEL",
+     "link": 7
+    },
+    {
+     "localized_name": "what_should_be_there",
+     "name": "what_should_be_there",
+     "type": "STRING",
+     "widget": {
+      "name": "what_should_be_there"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "seed",
+     "name": "seed",
+     "type": "INT",
+     "widget": {
+      "name": "seed"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "steps",
+     "name": "steps",
+     "type": "INT",
+     "widget": {
+      "name": "steps"
+     },
+     "link": null
+    },
+    {
+     "localized_name": "cfg",
+     "name": "cfg",
+     "type": "FLOAT",
+     "widget": {
+      "name": "cfg"
+     },
+     "link": null
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "image",
+     "name": "image",
+     "type": "IMAGE",
+     "links": [
+      11
+     ]
+    },
+    {
+     "localized_name": "before_after",
+     "name": "before_after",
+     "type": "IMAGE",
+     "links": [
+      12
+     ]
+    }
+   ],
+   "title": "2. Repair",
+   "properties": {
+    "Node name for S&R": "MTGRepairSpot"
+   },
+   "widgets_values": [
+    "",
+    1,
+    "randomize",
+    4,
+    1
+   ]
+  },
+  {
+   "id": 3,
+   "type": "MTGSaveRepaired",
+   "pos": [
+    1450,
+    0
+   ],
+   "size": [
+    480,
+    700
+   ],
+   "flags": {},
+   "order": 10,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "image",
+     "name": "image",
+     "type": "IMAGE",
+     "link": 11
+    },
+    {
+     "localized_name": "picture_info",
+     "name": "picture_info",
+     "type": "STRING",
+     "link": 10
+    }
+   ],
+   "outputs": [],
+   "title": "3. Saved picture",
+   "properties": {
+    "Node name for S&R": "MTGSaveRepaired"
+   },
+   "widgets_values": [],
+   "widgets_values_named": {}
+  },
+  {
+   "id": 9,
+   "type": "PreviewImage",
+   "pos": [
+    1080,
+    0
+   ],
+   "size": [
+    340,
+    440
+   ],
+   "flags": {},
+   "order": 11,
+   "mode": 0,
+   "inputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "link": 12
+    }
+   ],
+   "outputs": [
+    {
+     "localized_name": "images",
+     "name": "images",
+     "type": "IMAGE",
+     "links": null
+    }
+   ],
+   "title": "Before | after",
+   "properties": {
+    "Node name for S&R": "PreviewImage"
+   },
+   "widgets_values": [],
+   "widgets_values_named": {}
+  },
+  {
+   "id": 10,
+   "type": "MarkdownNote",
+   "pos": [
+    0,
+    910
+   ],
+   "size": [
+    580,
+    430
+   ],
+   "flags": {},
+   "order": 6,
+   "mode": 0,
+   "inputs": [],
+   "outputs": [],
+   "title": "How to use",
+   "properties": {
+    "Node name for S&R": "MarkdownNote"
+   },
+   "widgets_values": [
+    "## MTG Repair Spot\n\nRepaints only the spot you mark: a fake signature, an odd hand, a copied head. The rest of the picture stays exactly as it is.\n\n1. **Picture:** type a card name (its newest picture), a file name or a full path, or drop a picture on node 1. Then paint over the spot with the mouse. Several spots are possible.\n2. Leave the text in node 2 empty to remove the thing and continue the surroundings. Or write what should be there, e.g. `a hand with five fingers holding a staff`.\n3. Press **Run**. The result is saved next to the original under the next number. The original stays.\n\n**Not good yet?** Press Run again for another try. Paint generously around the thing, including its shadow. For large areas make the whole card again instead."
+   ],
+   "widgets_values_named": {
+    "text": "## MTG Repair Spot\n\nRepaints only the spot you mark: a fake signature, an odd hand, a copied head. The rest of the picture stays exactly as it is.\n\n1. **Picture:** type a card name (its newest picture), a file name or a full path, or drop a picture on node 1. Then paint over the spot with the mouse. Several spots are possible.\n2. Leave the text in node 2 empty to remove the thing and continue the surroundings. Or write what should be there, e.g. `a hand with five fingers holding a staff`.\n3. Press **Run**. The result is saved next to the original under the next number. The original stays.\n\n**Not good yet?** Press Run again for another try. Paint generously around the thing, including its shadow. For large areas make the whole card again instead."
+   },
+   "color": "#432",
+   "bgcolor": "#653"
+  }
+ ],
+ "links": [
+  [
+   1,
+   4,
+   0,
+   25,
+   0,
+   "MODEL"
+  ],
+  [
+   2,
+   25,
+   0,
+   8,
+   0,
+   "MODEL"
+  ],
+  [
+   3,
+   8,
+   0,
+   2,
+   2,
+   "MODEL"
+  ],
+  [
+   4,
+   5,
+   0,
+   2,
+   3,
+   "CLIP"
+  ],
+  [
+   5,
+   6,
+   0,
+   2,
+   4,
+   "VAE"
+  ],
+  [
+   6,
+   7,
+   0,
+   2,
+   5,
+   "CONTROL_NET"
+  ],
+  [
+   7,
+   16,
+   0,
+   2,
+   6,
+   "UPSCALE_MODEL"
+  ],
+  [
+   8,
+   1,
+   0,
+   2,
+   0,
+   "IMAGE"
+  ],
+  [
+   9,
+   1,
+   1,
+   2,
+   1,
+   "MASK"
+  ],
+  [
+   10,
+   1,
+   2,
+   3,
+   1,
+   "STRING"
+  ],
+  [
+   11,
+   2,
+   0,
+   3,
+   0,
+   "IMAGE"
+  ],
+  [
+   12,
+   2,
+   1,
+   9,
+   0,
+   "IMAGE"
+  ]
+ ],
+ "groups": [
+  {
+   "id": 1,
+   "title": "Models",
+   "bounding": [
+    600,
+    480,
+    820,
+    580
+   ],
+   "color": "#3f789e",
+   "flags": {}
+  }
+ ],
+ "config": {},
+ "extra": {},
+ "version": 0.4
+}
